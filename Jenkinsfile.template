@@ -4,7 +4,7 @@ pipeline {
         upstream(upstreamProjects: 'UCSB-PSTAT GitHub/base-rstudio/main', threshold: hudson.model.Result.SUCCESS)
     }
     environment {
-        IMAGE_NAME = '<COURSE/IMAGE ID>'
+        IMAGE_NAME = 'econ-170'
         CONTAINER_REGISTRY  = 'registry.cloud.college.ucsb.edu'
     }
     stages {
