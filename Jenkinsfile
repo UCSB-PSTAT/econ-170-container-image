@@ -18,14 +18,9 @@ pipeline {
             stages{
                 stage('Build') {
                     steps {
-                        script {
-                            if (currentBuild.getBuildCauses('com.cloudbees.jenkins.GitHubPushCause').size() || currentBuild.getBuildCauses('jenkins.branch.BranchIndexingCause').size()) {
-                               scmSkip(deleteBuild: true, skipPattern:'.*\\[ci skip\\].*')
-                            }
-                        }
                         container('podman') {
                             echo "NODE_NAME = ${env.NODE_NAME}"
-                            sh 'podman build -t localhost/$IMAGE_NAME --pull --force-rm --no-cache .'
+                            sh 'podman build -t $IMAGE_NAME --force-rm --pull  --no-cache .'
                         }
                      }
                     post {
@@ -39,14 +34,10 @@ pipeline {
                 stage('Test') {
                     steps {
                         container('podman') {
-                            sh 'podman run -it --rm --pull=never localhost/$IMAGE_NAME which rstudio'
-                            sh 'podman run -it --rm --pull=never localhost/$IMAGE_NAME R -q -e "getRversion() >= \\"4.5.2\\"" | tee /dev/stderr | grep -q "TRUE"'
-                            //sh 'podman run -it --rm --pull=never localhost/$IMAGE_NAME R -e "library(\"<library>\");library(\"<library>\")"'
-                            sh 'podman run -it --rm --pull=never localhost/$IMAGE_NAME jupyter labextension list | grep "@jupyter-ai" | grep "@jupyter-ai.*enabled.*OK"'
-                            sh 'podman run -d --name=$IMAGE_NAME --rm --pull=never -p 8888:8888 localhost/$IMAGE_NAME start-notebook.sh --NotebookApp.token="jenkinstest"'
-                            retry (6) {
-                                sh 'sleep 10 && curl -v http://localhost:8888/rstudio?token=jenkinstest 2>&1 | grep -P "HTTP\\S+\\s[1-3][0-9][0-9]\\s+[\\w\\s]+\\s*$"'
-                            }
+                            sh 'podman run -it --rm localhost/$IMAGE_NAME which rstudio'
+                            sh 'podman run -it --rm localhost/$IMAGE_NAME R -e "library(\"babynames\");library(\"flextable\");library(\"ggplot2\");library(\"ggrepel\");library(\"ggthemes\");library(\"gt\");library(\"anytime\");library(\"freshr\");library(\"haven\");library(\"janitor\");library(\"knitr\");library(\"lmtest\");library(\"lubridate\");library(\"magrittr\");library(\"ncdf4\");library(\"nycflights13\");library(\"pacman\");library(\"png\");library(\"proftools\");library(\"usmap\");library(\"readxl\");library(\"rvest\");library(\"titanic\");library(\"viridis\");library(\"recessionShadingPackage2023\");library(\"UCSB.ECON.145.Package\")"'
+                            sh 'podman run -d --name=$IMAGE_NAME --rm -p 8888:8888 localhost/$IMAGE_NAME start-notebook.sh --NotebookApp.token="jenkinstest"'
+                            sh 'sleep 10 && curl -v http://localhost:8888/rstudio?token=jenkinstest 2>&1 | grep -P "HTTP\\S+\\s[1-3][0-9][0-9]\\s+[\\w\\s]+\\s*$"'
                             sh 'curl -v http://localhost:8888/lab?token=jenkinstest 2>&1 | grep -P "HTTP\\S+\\s200\\s+[\\w\\s]+\\s*$"'
                             sh 'curl -v http://localhost:8888/tree?token=jenkinstest 2>&1 | grep -P "HTTP\\S+\\s200\\s+[\\w\\s]+\\s*$"'
                         }
