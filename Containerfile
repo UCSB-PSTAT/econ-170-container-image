@@ -17,9 +17,13 @@ RUN R -e "install.packages(c('ncdf4', 'anytime', 'berryFunctions', 'babynames', 
 
 RUN Rscript -e 'pak::pak("dmi3kno/polite")'
 
-# Copy in homebrewed packages and install them. 
-COPY ./*.tar.gz ./
-RUN R -e "install.packages(c('recessionShadingPackage2023.tar.gz', 'UCSB.ECON.145.tar.gz'), repos = NULL, type='source')"
+RUN pip install --no-cache-dir pandas numpy matplotlib statsmodels && \
+    /usr/local/bin/fix-permissions "${CONDA_DIR}" || true
+
+# Copy in homebrewed packages and install them.
+# <- I don't know what this all is for, inherited from econ-container-image -Kinji
+#COPY ./*.tar.gz ./
+#RUN R -e "install.packages(c('recessionShadingPackage2023.tar.gz', 'UCSB.ECON.145.tar.gz'), repos = NULL, type='source')"
 
 # Enable Copilot for RStudio
 RUN echo "copilot-enabled=1" >> /etc/rstudio/rsession.conf
